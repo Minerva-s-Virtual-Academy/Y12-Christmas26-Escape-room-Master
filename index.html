@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krampus's Mainframe · Master Python escape room</title>
+<style>
+  :root {
+    --night: #14070a;
+    --pine: #123d2f;
+    --pine-2: #1b5640;
+    --berry: #b3202c;
+    --berry-2: #d63a45;
+    --gold: #e8c15a;
+    --snow: #f6f8fb;
+    --ink: #1d2733;
+    --muted: #5b6878;
+    --paper: #fffdf7;
+    --ok: #2e8b57;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--night); }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color: var(--snow);
+    background: radial-gradient(ellipse at top, #3d0f18 0%, var(--night) 65%) fixed;
+    overflow-x: hidden;
+  }
+  #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; margin: 0; }
+  header.top { text-align: center; margin-bottom: 18px; }
+  header.top h1 { font-size: clamp(30px, 5vw, 48px); color: var(--gold); letter-spacing: .5px; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  header.top p { margin: 8px 0 0; color: #c9d6e2; }
+  .garland { height: 14px; margin: 14px auto 0; max-width: 560px;
+    background: repeating-linear-gradient(90deg, var(--berry) 0 14px, var(--gold) 14px 28px, var(--pine-2) 28px 42px);
+    border-radius: 7px; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+
+  .card { background: var(--paper); color: var(--ink); border-radius: var(--radius); padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  .start { max-width: 560px; margin: 30px auto; text-align: center; }
+  .start h2 { color: var(--berry); font-size: 28px; margin-bottom: 10px; }
+  .start ul { text-align: left; line-height: 1.6; padding-left: 20px; color: var(--ink); }
+  input[type=text] {
+    font: inherit; font-size: 18px; width: 100%; padding: 12px 14px; border-radius: 10px;
+    border: 2px solid #cfd6de; background: #fff; color: var(--ink);
+  }
+  input[type=text]:focus { outline: none; border-color: var(--pine-2); box-shadow: 0 0 0 3px rgba(27,86,64,.2); }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; border: 0; border-radius: 10px; padding: 12px 18px;
+    background: var(--berry); color: #fff; transition: transform .05s, background .15s;
+  }
+  button:hover { background: var(--berry-2); }
+  button:active { transform: translateY(1px); }
+  button.ghost { background: transparent; color: var(--pine-2); border: 2px solid var(--pine-2); }
+  button.ghost:hover { background: rgba(27,86,64,.08); }
+  button.small { padding: 8px 12px; font-size: 14px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .hud { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    background: rgba(60,12,22,.85); border: 1px solid rgba(232,193,90,.35); border-radius: var(--radius);
+    padding: 12px 16px; margin-bottom: 18px; }
+  .hud .stat { font-size: 14px; color: #cfe3d8; }
+  .hud .stat b { display: block; font-size: 22px; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .slots { display: flex; gap: 4px; flex-wrap: wrap; }
+  .slot { width: 28px; height: 40px; border-radius: 8px; background: #0e2a20; border: 2px dashed rgba(232,193,90,.5);
+    display: grid; place-items: center; font: 700 22px/1 Georgia, serif; color: var(--gold); }
+  .slot.filled { border-style: solid; background: var(--berry); color: #fff; border-color: var(--gold); }
+
+  .doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  @media (max-width: 900px) { .doors { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) { .doors { grid-template-columns: repeat(2, 1fr); } }
+  .door {
+    position: relative; aspect-ratio: 4 / 5; border-radius: var(--radius); cursor: pointer; text-align: left;
+    background: linear-gradient(160deg, var(--pine-2), var(--pine)); color: var(--snow);
+    border: 3px solid var(--gold); padding: 14px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 8px 18px rgba(0,0,0,.35);
+  }
+  .door:nth-child(3n+2) { background: linear-gradient(160deg, var(--berry-2), #7f1520); }
+  .door:nth-child(3n) { background: linear-gradient(160deg, #3a3a44, #16161c); }
+  .door:hover { transform: translateY(-2px); background-color: inherit; }
+  .door::before, .door::after { content: ""; position: absolute; background: rgba(232,193,90,.85); }
+  .door::before { left: 50%; top: 0; bottom: 0; width: 8px; transform: translateX(-50%); }
+  .door::after { top: 50%; left: 0; right: 0; height: 8px; transform: translateY(-50%); }
+  .door .num { position: relative; z-index: 1; font: 700 36px/1 Georgia, serif; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .door .topic { position: relative; z-index: 1; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.35);
+    padding: 6px 8px; border-radius: 8px; align-self: flex-start; }
+  .door .bow { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 30px; }
+  .door.open { background: var(--paper); color: var(--ink); border-color: var(--ok); }
+  .door.open::before, .door.open::after { display: none; }
+  .door.open .num { color: var(--ok); text-shadow: none; }
+  .door.open .topic { background: #e7f3ec; color: var(--ok); }
+  .door .got { position: relative; z-index: 1; font: 700 18px Georgia, serif; }
+
+  .vault { margin-top: 22px; text-align: center; }
+  .vault h2 { color: var(--berry); margin-bottom: 6px; }
+  .vault .row { display: flex; gap: 10px; max-width: 420px; margin: 14px auto 0; }
+  .vault pre.code { margin-top: 12px; }
+  .vault input { text-align: center; letter-spacing: 6px; font-weight: 700; }
+  .locked-note { color: var(--muted); }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(5,12,18,.72); z-index: 10; display: none;
+    align-items: flex-start; justify-content: center; padding: 30px 14px; overflow-y: auto; }
+  .modal-bg.show { display: flex; }
+  .modal { max-width: 720px; width: 100%; }
+  .tag { display: inline-block; background: var(--pine-2); color: #fff; font-size: 13px; font-weight: 700;
+    padding: 5px 10px; border-radius: 999px; }
+  .modal h2 { color: var(--berry); font-size: 28px; margin: 10px 0 6px; }
+  .story { color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+  pre.code { background: #0f1f2b; color: #e6edf3; padding: 16px; border-radius: 10px; overflow-x: auto;
+    font: 15px/1.55 Consolas, "Courier New", monospace; margin: 0 0 14px; border-left: 6px solid var(--gold); }
+  .code .s { color: #a5e3a0; } .code .c { color: #8b9aab; font-style: italic; } .code .k { color: #ffb3b9; font-weight: 700; } .code .n { color: #f3d98b; }
+  .ask { font-weight: 700; margin: 0 0 10px; }
+  .answer-row { display: flex; gap: 10px; }
+  .answer-row input { font-family: Consolas, "Courier New", monospace; }
+  .opts { display: grid; gap: 10px; }
+  .opt { text-align: left; background: #fff; color: var(--ink); border: 2px solid #cfd6de; font-weight: 400;
+    font-family: Consolas, "Courier New", monospace; }
+  .opt b { font-family: system-ui, sans-serif; margin-right: 10px; color: var(--berry); }
+  .opt:hover { background: #f3f7f5; border-color: var(--pine-2); }
+  .feedback { min-height: 26px; margin: 12px 0 0; font-weight: 700; }
+  .feedback.bad { color: var(--berry); }
+  .feedback.good { color: var(--ok); }
+  .hint { background: #fff6dc; border-left: 6px solid var(--gold); padding: 12px 14px; border-radius: 8px; margin-top: 12px; line-height: 1.5; }
+  .modal-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+  .shake { animation: shake .35s; }
+  @keyframes shake { 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+
+  .win { max-width: 640px; margin: 30px auto; text-align: center; }
+  .win h2 { color: var(--berry); font-size: 34px; }
+  .cert { border: 6px double var(--gold); border-radius: var(--radius); padding: 22px; margin: 18px 0; background: #fff; }
+  .cert .team { font: 700 30px Georgia, serif; color: var(--pine-2); margin: 6px 0; }
+  .cert .time { font-size: 20px; }
+  footer { text-align: center; color: #8fa3b5; font-size: 13px; margin-top: 30px; }
+  .hidden { display: none !important; }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    #snow, header.top, footer, .no-print { display: none !important; }
+    .card { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header class="top">
+    <h1>😈 Krampus's Mainframe</h1>
+    <p>Master level · Year 12 IAL Computer Science · Python escape room for the bravest coders</p>
+    <div class="garland"></div>
+  </header>
+
+  <!-- Start screen -->
+  <section id="start" class="card start">
+    <h2>Krampus has hacked Christmas!</h2>
+    <p>Krampus has locked the North Pole mainframe behind 10 firewalls. Break each firewall to collect a digit, then use all 10 digits to crack the final lock. This room is meant to take time: read slowly, trace carefully and keep notes.</p>
+    <ul>
+      <li>Most firewalls must be <b>traced by hand</b>: keep a trace table on paper.</li><li>Firewalls marked 💻 need you to <b>write your own program</b> in your Python editor to find the answer.</li>
+      <li>Every firewall you break gives you one digit.</li>
+      <li>Stuck? A hint adds <b>5 minutes</b> to your time. Real masters use none.</li>
+      <li>The final lock is one more puzzle: a program that turns your 10 digits into the 5-digit master code.</li>
+    </ul>
+    <p style="margin-top:18px"><label for="team"><b>Your name</b></label></p>
+    <input id="team" type="text" maxlength="40" placeholder="e.g. Holly Smith" autocomplete="off">
+    <p style="margin-top:16px"><button id="startBtn">Start the clock ⏱</button></p>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="hidden">
+    <div class="hud">
+      <div class="stat">Student<b id="teamName">–</b></div>
+      <div class="stat">Time<b id="clock">00:00</b></div>
+      <div class="stat">Hints used<b id="hintCount">0</b></div>
+      <div class="stat">Your digits<div class="slots" id="slots"></div></div>
+    </div>
+
+    <div class="doors" id="doors"></div>
+
+    <div class="card vault" id="vault">
+      <h2>🔐 The final lock</h2>
+      <p class="locked-note" id="vaultNote">Break all 10 firewalls to collect your digits.</p>
+      <pre class="code" id="finalCode" style="text-align:left"></pre>
+      <p class="ask">Trace this program with your 10 digits. What does it print?</p>
+      <div class="row">
+        <input id="vaultInput" type="text" inputmode="numeric" maxlength="5" placeholder="•••••" disabled autocomplete="off">
+        <button id="vaultBtn" disabled style="white-space:nowrap">Crack it</button>
+      </div>
+      <p class="feedback" id="vaultFb"></p>
+    </div>
+
+    <p class="no-print" style="text-align:center;margin-top:18px">
+      <button class="ghost small" id="resetBtn" style="color:#e6f0ea;border-color:#8fb3a2">Start again</button>
+    </p>
+  </section>
+
+  <!-- Win -->
+  <section id="win" class="card win hidden">
+    <h2>🎄 Christmas is saved!</h2>
+    <p>The mainframe unlocks, Krampus is locked out, and every present is back on the sleigh. You are a true Python master.</p>
+    <div class="cert">
+      <div>Master coder certificate awarded to</div>
+      <div class="team" id="certTeam"></div>
+      <div class="time">Time: <b id="certTime"></b> · Hints used: <b id="certHints"></b></div>
+      <div style="margin-top:8px;color:var(--muted)" id="certDate"></div>
+    </div>
+    <p class="no-print">
+      <button id="printBtn">Print certificate</button>
+      <button class="ghost" id="againBtn">Play again</button>
+    </p>
+  </section>
+
+  <footer>Master level · strings · text files (r, w, a) · date and time · dictionaries and sets · 2D lists · bubble sort · binary search · functions</footer>
+</div>
+
+<!-- Door modal -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card modal" id="modal">
+    <span class="tag" id="mTopic"></span>
+    <h2 id="mTitle"></h2>
+    <p class="story" id="mStory"></p>
+    <pre class="code" id="mCode"></pre>
+    <p class="ask" id="mAsk"></p>
+    <div id="mAnswer"></div>
+    <p class="feedback" id="mFb"></p>
+    <div class="hint hidden" id="mHint"></div>
+    <div class="modal-actions">
+      <button class="ghost" id="hintBtn">💡 Hint (+5 min)</button>
+      <button class="ghost" id="closeBtn">Back to the firewalls</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DOORS = [
+ {
+  "topic": "Strings",
+  "title": "The scrambled password",
+  "story": "Krampus builds his first password from SNOWFLAKE using a strange rule.",
+  "code": "word = \"SNOWFLAKE\"\nout = \"\"\nfor i in range(len(word)):\n    if i % 3 == 0:\n        out = word[i] + out\n    elif i % 3 == 1:\n        out = out + word[i].lower()\nprint(out[::2] + str(len(out)))",
+  "ask": "What does this print? Trace i from 0 to 8.",
+  "hint": "Positions 0, 3 and 6 are added to the FRONT; positions 1, 4 and 7 are added to the END in lower case; 2, 5 and 8 are skipped. out ends with 6 characters, and [::2] takes every second one starting at index 0.",
+  "h": 913388183,
+  "k": 6
+ },
+ {
+  "topic": "Text files: w and a",
+  "title": "The flickering log",
+  "story": "Krampus's log file is opened six times, in two different modes. Watch for the missing line feeds.",
+  "code": "f = open(\"log.txt\", \"w\")\nf.close()\nfor n in range(1, 7):\n    if n % 5 == 3:\n        mode = \"w\"\n    else:\n        mode = \"a\"\n    f = open(\"log.txt\", mode)\n    f.write(str(n) * n)\n    if n % 2 == 0:\n        f.write(\"\\n\")\n    f.close()\n\nf = open(\"log.txt\", \"r\")\nlines = f.readlines()\nf.close()\ntotal = 0\nfor line in lines:\n    total = total + len(line.strip())\nprint(len(lines), total)",
+  "ask": "What does this print? (Type both values with a space between them.)",
+  "hint": "Only n = 3 gives \"w\" (3 % 5 is 3). That wipes everything written before it. str(3) * 3 is \"333\". A \"\\n\" is only written after even numbers, so the file ends up as 3334444 on one line and 55555666666 on the next.",
+  "h": 1632057773,
+  "k": 8
+ },
+ {
+  "topic": "\ud83d\udcbb Date and time",
+  "title": "The elves' 20th shift",
+  "story": "The elves work every day in December 2026 except Sundays and the 12th (their Christmas party). 1 December 2026 is the first possible working day. On which date do they finish their 20th working day?",
+  "code": "from datetime import date, timedelta\n\nday = date(2026, 12, 1)\n# day.weekday() gives 0 for Monday ... 6 for Sunday\n# day.day gives the day of the month\n# day + timedelta(days=1) moves on one day\n\n# Write the rest of the program yourself",
+  "ask": "Write a program to find the date. Answer as dd/mm.",
+  "hint": "Use a counter and a loop. Each pass: if the day is not a Sunday (weekday() != 6) and not the 12th, add 1 to the counter; stop when the counter reaches 20; otherwise move on one day.",
+  "h": 2217425851,
+  "k": 0
+ },
+ {
+  "topic": "Dictionaries and sets",
+  "title": "The most wanted gift",
+  "story": "Krampus turns the wish lists inside out to find the most wanted gift.",
+  "code": "wishes = {\"Ava\": {\"kite\", \"drum\"}, \"Ben\": {\"drum\", \"yoyo\", \"book\"},\n          \"Cy\": {\"kite\", \"book\"}, \"Dot\": {\"book\", \"drum\"},\n          \"Eli\": {\"yoyo\"}}\nby_gift = {}\nfor child, gifts in wishes.items():\n    for gift in gifts:\n        if gift not in by_gift:\n            by_gift[gift] = set()\n        by_gift[gift].add(child)\nbest = \"\"\nfor gift in sorted(by_gift):\n    if best == \"\" or len(by_gift[gift]) > len(by_gift[best]):\n        best = gift\nprint(best, len(by_gift[best]))",
+  "ask": "What does this print? (Type both values with a space between them.)",
+  "hint": "Build by_gift: book \u2192 {Ben, Cy, Dot}, drum \u2192 {Ava, Ben, Dot}, kite \u2192 {Ava, Cy}, yoyo \u2192 {Ben, Eli}. sorted() goes through the gifts in alphabetical order, and > means a tie does not replace the gift found first.",
+  "h": 667597446,
+  "k": 3
+ },
+ {
+  "topic": "2D lists",
+  "title": "The wrap-around maze",
+  "story": "An elf walks through Krampus's maze, adding up every square it steps on. Walking off one edge brings it back on the opposite side.",
+  "code": "grid = [[4, 8, 1, 6],\n        [3, 0, 9, 2],\n        [7, 5, 2, 8]]\nrow = 0\ncol = 0\ntotal = grid[0][0]\nfor m in \"RRDDLLURRRDL\":\n    if m == \"R\":\n        col = (col + 1) % 4\n    elif m == \"L\":\n        col = (col - 1) % 4\n    elif m == \"D\":\n        row = (row + 1) % 3\n    elif m == \"U\":\n        row = (row - 1) % 3\n    total = total + grid[row][col]\nprint(row, col, total)",
+  "ask": "What does this print? (Type the three values with spaces between them.)",
+  "hint": "In Python, (0 - 1) % 4 is 3 and (0 - 1) % 3 is 2, so you wrap round to the far side. The start square (4) is counted before any moves. Keep a table of row, col and total for all 12 moves.",
+  "h": 2290355433,
+  "k": 1
+ },
+ {
+  "topic": "\ud83d\udcbb Strings and ord()",
+  "title": "The Vigen\u00e8re firewall",
+  "story": "Krampus encrypted the next password with a key word. Each letter is shifted by a different amount, taken from the key in turn.",
+  "code": "def encrypt(p_text, p_key):\n    result = \"\"\n    for i in range(len(p_text)):\n        shift = ord(p_key[i % len(p_key)]) - ord(\"A\")\n        n = (ord(p_text[i]) - ord(\"A\") + shift) % 26\n        result = result + chr(n + ord(\"A\"))\n    return result\n\n# Krampus ran encrypt(password, \"ELF\") and got:\nsecret = \"QTXXWJXZJ\"",
+  "ask": "Write a decrypt function that reverses encrypt. What is the password?",
+  "hint": "Decrypting is the same as encrypting, but you SUBTRACT the shift instead of adding it. % 26 still keeps the result between 0 and 25. The key letters E, L and F give shifts of 4, 11 and 5, then repeat.",
+  "h": 1526729436,
+  "k": 8
+ },
+ {
+  "topic": "Bubble sort",
+  "title": "The sack sorter",
+  "story": "Krampus's bubble sort counts every swap it makes while sorting the sacks.",
+  "code": "sacks = [5, 1, 4, 2, 8, 0, 2]\nswaps = 0\nswapped = True\nwhile swapped:\n    swapped = False\n    for i in range(len(sacks) - 1):\n        if sacks[i] > sacks[i + 1]:\n            temp = sacks[i]\n            sacks[i] = sacks[i + 1]\n            sacks[i + 1] = temp\n            swaps = swaps + 1\n            swapped = True\nprint(swaps)",
+  "ask": "What does this print?",
+  "hint": "Write the list out after every pass. Equal values (the two 2s) are never swapped because the test is > not >=. Short cut: the number of swaps equals the number of pairs that are in the wrong order.",
+  "h": 1622428282,
+  "k": 6
+ },
+ {
+  "topic": "Binary search",
+  "title": "The gift-ID scanner",
+  "story": "Krampus searches a sorted list of gift IDs. How many checks does it take, and where is the gift?",
+  "code": "ids = [3, 8, 11, 15, 19, 24, 27, 31, 36, 40, 44, 52, 58, 63, 71]\ntarget = 44\nlow = 0\nhigh = len(ids) - 1\nchecks = 0\nfound = -1\nwhile low <= high and found == -1:\n    mid = (low + high) // 2\n    checks = checks + 1\n    if ids[mid] == target:\n        found = mid\n    elif ids[mid] < target:\n        low = mid + 1\n    else:\n        high = mid - 1\nprint(checks, found)",
+  "ask": "What does this print? (Type both values with a space between them.)",
+  "hint": "Keep a table of low, high, mid and ids[mid]. The first mid is (0 + 14) // 2 = 7, which is 31: too small, so low becomes 8. found is an index, not the ID.",
+  "h": 3750111589,
+  "k": 3
+ },
+ {
+  "topic": "Sets",
+  "title": "The double agents",
+  "story": "Some elves work in two of Krampus's departments. Find the elves in exactly two, then see what ^ does with three sets.",
+  "code": "sleigh = {\"Pip\", \"Holly\", \"Jingle\", \"Noel\", \"Tinsel\"}\ntoys = {\"Holly\", \"Noel\", \"Sparkle\", \"Pip\", \"Buddy\"}\nwrap = {\"Jingle\", \"Noel\", \"Buddy\", \"Ivy\", \"Pip\"}\nin_two = (sleigh & toys) | (sleigh & wrap) | (toys & wrap)\nexactly_two = in_two - (sleigh & toys & wrap)\nprint(len(exactly_two), len(sleigh ^ toys ^ wrap))",
+  "ask": "What does this print? (Type both values with a space between them.)",
+  "hint": "Pip and Noel are in all three sets. Chained ^ keeps every elf in an ODD number of sets: those in exactly one AND those in all three.",
+  "h": 1198909207,
+  "k": 0
+ },
+ {
+  "topic": "Text files and functions",
+  "title": "The messy order file",
+  "story": "An add_order function writes untidy lines to the order file. The reading code has to clean them up.",
+  "code": "def add_order(p_file, p_name, p_qty):\n    f = open(p_file, \"a\")\n    f.write(\" \" + p_name + \" , \" + str(p_qty) + \"\\n\\n\")\n    f.close()\n\nf = open(\"orders.txt\", \"w\")\nf.write(\"kite,4\\n\")\nf.close()\nadd_order(\"orders.txt\", \"drum\", 7)\nadd_order(\"orders.txt\", \"kite\", 5)\n\nf = open(\"orders.txt\", \"r\")\nlines = f.readlines()\nf.close()\ntotals = {}\nfor line in lines:\n    line = line.strip()\n    if line != \"\":\n        parts = line.split(\",\")\n        name = parts[0].strip()\n        totals[name] = totals.get(name, 0) + int(parts[1])\nprint(len(lines), totals[\"kite\"])",
+  "ask": "What does this print? (Type both values with a space between them.)",
+  "hint": "Each add_order writes \"\\n\\n\", which adds a blank line after the order. readlines() keeps blank lines. int(\" 5\") works, because int() ignores spaces around a number.",
+  "h": 1583430712,
+  "k": 8
+ }
+];
+const VAULT = 1300365877;
+
+const KEY = "santa-escape-master-v1";
+const PENALTY = 300;
+
+function fnv(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h >>> 0;
+}
+function norm(s) { return s.toLowerCase().replace(/[\s'"]/g, ""); }
+
+let state = load() || fresh();
+function fresh() { return { team: "", start: 0, end: 0, solved: {}, hints: {}, won: false }; }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function highlight(code) {
+  const kw = /\b(for|in|if|else|elif|print|from|import|len|int|open|def|return|chr|ord|range|set|str)\b/g;
+  return code.split("\n").map(line => {
+    const ci = line.indexOf("#");
+    let main = ci >= 0 ? line.slice(0, ci) : line;
+    const comment = ci >= 0 ? line.slice(ci) : "";
+    const parts = main.split(/("(?:[^"\\]|\\.)*")/);
+    main = parts.map((p, i) => i % 2
+      ? '<span class="s">' + esc(p) + "</span>"
+      : esc(p).replace(kw, '<span class="k">$1</span>').replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="n">$1</span>')
+    ).join("");
+    return main + (comment ? '<span class="c">' + esc(comment) + "</span>" : "");
+  }).join("\n");
+}
+
+function hintCount() { return Object.keys(state.hints).length; }
+function elapsed() {
+  if (!state.start) return 0;
+  const end = state.end || Date.now();
+  return Math.floor((end - state.start) / 1000) + hintCount() * PENALTY;
+}
+function fmt(t) { const m = Math.floor(t / 60), s = t % 60; return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+
+function render() {
+  const started = !!state.start;
+  $("start").classList.toggle("hidden", started);
+  $("game").classList.toggle("hidden", !started || state.won);
+  $("win").classList.toggle("hidden", !state.won);
+  if (!started) return;
+  $("teamName").textContent = state.team;
+  $("hintCount").textContent = hintCount();
+
+  const slots = $("slots"); slots.innerHTML = "";
+  const doors = $("doors"); doors.innerHTML = "";
+  DOORS.forEach((d, i) => {
+    const got = state.solved[i];
+    const sl = document.createElement("div");
+    sl.className = "slot" + (got !== undefined ? " filled" : "");
+    sl.textContent = got !== undefined ? got : "";
+    slots.appendChild(sl);
+
+    const b = document.createElement("button");
+    b.className = "door" + (got !== undefined ? " open" : "");
+    b.innerHTML = (got === undefined ? '<span class="bow">🔒</span>' : '') + '<span class="num">' + (i + 1) + '</span>' +
+      (got !== undefined ? '<span class="got">Digit: ' + got + '</span>' : '') +
+      '<span class="topic">' + esc(d.topic) + '</span>';
+    b.setAttribute("aria-label", "Firewall " + (i + 1) + ": " + d.topic + (got !== undefined ? ", solved" : ""));
+    b.onclick = () => openDoor(i);
+    doors.appendChild(b);
+  });
+
+  const all = Object.keys(state.solved).length === DOORS.length;
+  $("vaultInput").disabled = !all;
+  $("vaultBtn").disabled = !all;
+  $("vaultNote").textContent = all
+    ? "All 10 firewalls are down! Put your digits into the program below, in firewall order."
+    : "Break all 10 firewalls to collect your digits. (" + Object.keys(state.solved).length + " of 10 broken)";
+
+  if (state.won) {
+    $("certTeam").textContent = state.team;
+    $("certTime").textContent = fmt(elapsed());
+    $("certHints").textContent = hintCount();
+    $("certDate").textContent = new Date(state.end).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  }
+}
+
+let current = -1;
+function openDoor(i) {
+  current = i;
+  const d = DOORS[i];
+  $("mTopic").textContent = "Firewall " + (i + 1) + " · " + d.topic;
+  $("mTitle").textContent = d.title;
+  $("mStory").textContent = d.story;
+  $("mCode").innerHTML = highlight(d.code);
+  $("mAsk").textContent = d.ask;
+  $("mFb").textContent = ""; $("mFb").className = "feedback";
+  const hintEl = $("mHint");
+  hintEl.textContent = d.hint;
+  hintEl.classList.toggle("hidden", !state.hints[i]);
+  $("hintBtn").classList.toggle("hidden", !!state.hints[i]);
+
+  const box = $("mAnswer"); box.innerHTML = "";
+  const solved = state.solved[i] !== undefined;
+  if (d.options) {
+    const wrap = document.createElement("div"); wrap.className = "opts";
+    d.options.forEach(([letter, text]) => {
+      const b = document.createElement("button");
+      b.className = "opt"; b.innerHTML = "<b>" + letter + "</b>" + esc(text);
+      b.disabled = solved;
+      b.onclick = () => check(letter);
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else {
+    const row = document.createElement("div"); row.className = "answer-row";
+    const inp = document.createElement("input"); inp.type = "text"; inp.id = "ans"; inp.placeholder = "Type the output"; inp.autocomplete = "off";
+    inp.disabled = solved;
+    const btn = document.createElement("button"); btn.textContent = "Check"; btn.disabled = solved;
+    btn.onclick = () => check(inp.value);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") check(inp.value); });
+    row.appendChild(inp); row.appendChild(btn); box.appendChild(row);
+    setTimeout(() => { if (!solved) inp.focus(); }, 50);
+  }
+  if (solved) { $("mFb").textContent = "✓ Solved. Your digit is " + state.solved[i] + "."; $("mFb").className = "feedback good"; }
+  $("modalBg").classList.add("show");
+}
+
+function check(value) {
+  const i = current, d = DOORS[i];
+  const a = norm(value);
+  if (!a) return;
+  const salt = "door" + i + ":";
+  if (fnv(salt + a) === d.h) {
+    const digit = (d.k + fnv(salt + a + "#digit") % 10) % 10;
+    state.solved[i] = digit; save();
+    $("mFb").textContent = "🎉 Firewall " + (i + 1) + " is down! Your digit is " + digit + ".";
+    $("mFb").className = "feedback good";
+    $("mAnswer").querySelectorAll("input, button").forEach(el => el.disabled = true);
+    render();
+  } else {
+    $("mFb").textContent = "❌ Access denied. Check your trace table line by line.";
+    $("mFb").className = "feedback bad";
+    const m = $("modal"); m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake");
+  }
+}
+
+$("hintBtn").onclick = () => {
+  if (current < 0) return;
+  state.hints[current] = true; save();
+  $("mHint").classList.remove("hidden");
+  $("hintBtn").classList.add("hidden");
+  render();
+};
+function closeModal() { $("modalBg").classList.remove("show"); current = -1; }
+$("closeBtn").onclick = closeModal;
+$("modalBg").addEventListener("click", e => { if (e.target === $("modalBg")) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+
+$("startBtn").onclick = () => {
+  const t = $("team").value.trim();
+  if (!t) { $("team").focus(); $("team").placeholder = "Please enter your name"; return; }
+  state = fresh(); state.team = t; state.start = Date.now(); save(); render();
+};
+$("team").addEventListener("keydown", e => { if (e.key === "Enter") $("startBtn").click(); });
+
+function tryVault() {
+  const v = $("vaultInput").value.replace(/\D/g, "");
+  if (fnv("vault:" + v) === VAULT) {
+    state.won = true; state.end = Date.now(); save(); render();
+  } else {
+    $("vaultFb").textContent = "❌ Access denied. Check your digits are in firewall order and trace again.";
+    $("vaultFb").className = "feedback bad";
+  }
+}
+$("vaultBtn").onclick = tryVault;
+$("vaultInput").addEventListener("keydown", e => { if (e.key === "Enter") tryVault(); });
+
+let resetArmed = false;
+$("resetBtn").onclick = () => {
+  if (!resetArmed) {
+    resetArmed = true; $("resetBtn").textContent = "Click again to wipe your progress";
+    setTimeout(() => { resetArmed = false; $("resetBtn").textContent = "Start again"; }, 3000);
+    return;
+  }
+  state = fresh(); save(); render();
+};
+$("againBtn").onclick = () => { state = fresh(); save(); render(); };
+$("printBtn").onclick = () => window.print();
+
+setInterval(() => { if (state.start && !state.won) $("clock").textContent = fmt(elapsed()); }, 500);
+
+// Snow
+(function () {
+  const c = $("snow"), ctx = c.getContext("2d");
+  let flakes = [];
+  function size() {
+    c.width = innerWidth; c.height = innerHeight;
+    const n = Math.min(160, Math.floor(innerWidth / 8));
+    flakes = Array.from({ length: n }, () => ({
+      x: Math.random() * c.width, y: Math.random() * c.height,
+      r: 1 + Math.random() * 2.6, s: 0.4 + Math.random() * 1.1, d: Math.random() * Math.PI * 2
+    }));
+  }
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function tick() {
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (const f of flakes) {
+      if (!still) {
+        f.y += f.s; f.d += 0.01; f.x += Math.sin(f.d) * 0.4;
+        if (f.y > c.height + 4) { f.y = -4; f.x = Math.random() * c.width; }
+      }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(tick);
+  }
+  addEventListener("resize", size); size(); tick();
+})();
+
+$("finalCode").innerHTML = highlight("digits = [d1, d2, d3, d4, d5, d6, d7, d8, d9, d10]   # your 10 digits, in order\ncode = \"\"\nfor i in range(0, len(digits), 2):\n    code = code + str((digits[i] * digits[i + 1] + i) % 10)\nprint(code[::-1])");
+render();
+if (state.start && !state.won) $("clock").textContent = fmt(elapsed());
+</script>
+</body>
+</html>
